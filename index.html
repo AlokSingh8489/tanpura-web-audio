@@ -144,10 +144,10 @@
       <div id="noteGrid" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5"></div>
     </div>
 
-    <!-- Controls Row: Pattern, Volume, Tempo, Jawari -->
+    <!-- Controls Row: Pattern, Volume, Tempo -->
     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-[var(--card-border)] items-center">
       <!-- Pattern Selector -->
-      <div class="sm:col-span-3 flex flex-col gap-1">
+      <div class="sm:col-span-4 flex flex-col gap-1">
         <label for="patternSelect" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
           <span>Pattern</span>
         </label>
@@ -164,7 +164,7 @@
       </div>
 
       <!-- Volume Slider -->
-      <div class="sm:col-span-3 flex flex-col gap-1">
+      <div class="sm:col-span-4 flex flex-col gap-1">
         <label for="volumeSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
           <span>Volume</span>
           <span id="volumeVal" class="font-mono tabular-nums text-[var(--foreground)]">72%</span>
@@ -173,21 +173,12 @@
       </div>
 
       <!-- Tempo Slider -->
-      <div class="sm:col-span-3 flex flex-col gap-1">
+      <div class="sm:col-span-4 flex flex-col gap-1">
         <label for="tempoSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
           <span>Tempo</span>
           <span id="tempoVal" class="font-mono tabular-nums text-[var(--foreground)]">48 BPM</span>
         </label>
         <input id="tempoSlider" type="range" min="24" max="84" value="48" class="w-full accent-[var(--primary)]" />
-      </div>
-
-      <!-- Jawari (Overtone Shimmer) Slider -->
-      <div class="sm:col-span-3 flex flex-col gap-1">
-        <label for="jawariSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
-          <span>Jawari</span>
-          <span id="jawariVal" class="font-mono tabular-nums text-[var(--foreground)]">60%</span>
-        </label>
-        <input id="jawariSlider" type="range" min="15" max="100" value="60" class="w-full accent-[var(--primary)]" />
       </div>
     </div>
 
@@ -862,12 +853,6 @@
         const val = Number(e.target.value);
         state.bpm = val;
         document.getElementById('tempoVal').textContent = `${val} BPM`;
-      });
-
-      document.getElementById('jawariSlider').addEventListener('input', (e) => {
-        const val = Number(e.target.value);
-        state.jawari = val / 100;
-        document.getElementById('jawariVal').textContent = `${val}%`;
       });
 
       // Spacebar shortcut to play/stop

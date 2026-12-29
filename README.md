@@ -78,12 +78,16 @@ Original interactive prototype artifact:
 - Created private GitHub repository [`AlokSingh8489/tanpura-web-audio`](https://github.com/AlokSingh8489/tanpura-web-audio).
 - Connected `origin` remote and pushed branch `initial-setup` (set as default branch on GitHub).
 
-### Step 8 — Traditional Concert Tanpura Upgrade (`v0.2`) *(Current)*
+### Step 8 — Traditional Concert Tanpura Upgrade (`v0.2`)
 - Switched default tuning from `SSSS` to **`PSSS` (`Pạ – Sa – Sa – Sạ`)**, matching traditional concert practice and the reference Anubodh layout.
 - Added **`DSSS` (`Dhạ – Sa – Sa – Sạ`, just-intonation ratio `5/6`)** alongside `MSSS`, `NSSS`, and `SSSS`.
 - Added **`A4` concert pitch calibration** (`432 Hz`, `440 Hz`, `442 Hz`).
 - Softened the stop fade-out (`0.32s` time constant) so the drone settles naturally on stage.
 - Synced updates to both `index.html` and the inline preview artifact `digital_tanpura.html`.
+
+### Step 9 — Simplify Controls (`v0.2.1`) *(Current)*
+- Removed the **Jawari** slider from the UI so the main control row stays clean and matches Anubodh's core controls (`Pattern`, `Volume`, `Tempo` evenly spaced across 3 columns).
+- Kept *jawari* harmonic modeling active inside the Web Audio synthesis engine at a fixed concert default (`state.jawari = 0.60`).
 
 ---
 

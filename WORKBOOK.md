@@ -10,9 +10,9 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 
 | Metric | Value |
 | :--- | :--- |
-| Current Stage | Concert Tanpura v0.2 + GitHub Pushed |
+| Current Stage | Concert Tanpura v0.2.1 (Clean UI) |
 | Default Tuning | `PSSS` (`Pạ – Sa – Sa – Sạ`), `A4` selectable (`432 / 440 / 442 Hz`), Mid (`C4–B4`) |
-| Audio Engine | Live Web Audio API synthesis (zero recorded audio files) |
+| Audio Engine | Live Web Audio API synthesis (zero recorded audio files; fixed *jawari* `0.60`) |
 | Last Updated | 2026-12-29 |
 
 ---
@@ -34,6 +34,7 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 | CHG-011 | 2026-12-29 | Repository | Setup | Created private GitHub repo `AlokSingh8489/tanpura-web-audio`, added `origin` remote, and pushed `initial-setup` branch. | `README.md`, `WORKBOOK.md` | Done |
 | CHG-012 | 2026-12-29 | Audio / Tuning | Feature | Switched default pattern to traditional concert **`PSSS` (`Pạ – Sa – Sa – Sạ`)**, added **`DSSS` (`Dhạ – Sa – Sa – Sạ`, ratio `5/6`)**, added **`A4` calibration (`432 / 440 / 442 Hz`)**, and softened stop fade-out (`0.32s`). Synced both `index.html` and artifact. | `index.html`, `digital_tanpura.html` | Done |
 | CHG-013 | 2026-12-29 | Documentation | Docs | Updated `README.md` (Step 8), `WORKBOOK.md`, and added `ADR-0007` superseding `ADR-0002`. | `README.md`, `WORKBOOK.md`, `ADR.md` | Done |
+| CHG-014 | 2026-12-29 | UI | Simplification | Removed `Jawari` slider from UI and spaced `Pattern`, `Volume`, and `Tempo` evenly (`sm:col-span-4`). Kept `state.jawari = 0.60` active inside the Web Audio engine. | `index.html`, `digital_tanpura.html`, `README.md`, `ADR.md` | Done |
 
 ---
 
@@ -47,6 +48,7 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 | VER-004 | Visual UI Fidelity vs. Anubodh | Pending user screenshot or side-by-side review (remote site failed to load in sandbox browser) | Pending | — |
 | VER-005 | Listening / Acoustic Tuning Test | Pending user ear test for warmth, *jawari* balance, tempo feel, and volume levels | Pending | — |
 | VER-006 | v0.2 Concert Upgrade Checks | Verified JS syntax, 21/21 DOM IDs, and `pattern: 'PSSS'` default in both `index.html` and `digital_tanpura.html` | Pass | 2026-12-29 |
+| VER-007 | v0.2.1 UI Simplification Checks | Verified JS syntax, 19/19 DOM IDs, zero `jawariSlider`/`jawariVal` refs, and `jawari: 0.60` kept active in engine | Pass | 2026-12-29 |
 
 ---
 

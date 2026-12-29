@@ -15,6 +15,7 @@
 | [ADR-0005](#adr-0005-look-ahead-scheduler-with-asymmetric-tanpura-cadence) | Look-ahead scheduler with asymmetric tanpura cadence | Accepted | 2026-12-29 |
 | [ADR-0006](#adr-0006-single-file-zero-dependency-html-prototype-first) | Single-file, zero-dependency HTML prototype first | Accepted | 2026-12-29 |
 | [ADR-0007](#adr-0007-switch-default-tuning-to-traditional-concert-psss-with-dsss-and-a4-calibration) | Switch default tuning to traditional concert `PSSS` with `DSSS` and `A4` calibration | Accepted | 2026-12-29 |
+| [ADR-0008](#adr-0008-keep-jawari-active-in-engine-remove-slider-from-ui) | Keep *Jawari* active in engine, remove slider from UI | Accepted | 2026-12-29 |
 
 ---
 
@@ -119,3 +120,15 @@
 - **Consequences:**
   - *Pros:* Immediately ready for traditional concert accompaniment across ragas; matches the reference Anubodh `PSSS` convention out of the box.
   - *Cons:* Neutral `SSSS` practice mode now requires selecting `SSSS` from the Pattern dropdown.
+
+---
+
+## ADR-0008: Keep *Jawari* Active in Engine, Remove Slider from UI
+
+- **Status:** Accepted
+- **Date:** 2026-12-29
+- **Context:** Traditional concert performers rarely adjust *jawari* mid-performance, and the reference Anubodh interface keeps controls focused on `SA`, `Pattern`, `Volume`, and `Tempo`.
+- **Decision:** Remove the `Jawari` slider from the UI (expanding `Pattern`, `Volume`, and `Tempo` to equal 3-column width) while keeping `state.jawari = 0.60` active inside the Web Audio synthesis engine so the drone retains its authentic harmonic shimmer.
+- **Consequences:**
+  - *Pros:* Simpler, less distracting stage UI closer to Anubodh.
+  - *Cons:* Users cannot tweak harmonic brightness live from the UI unless a hidden/advanced preset toggle is added later.
