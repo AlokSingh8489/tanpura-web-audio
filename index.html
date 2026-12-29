@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Live Tanpura — Web Audio API</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #f8f6f2;
+      --content: #efeae0;
+      --card: #ffffff;
+      --card-border: #e5dfd3;
+      --border: #d5cdc0;
+      --foreground: #1f1b16;
+      --muted-foreground: #6b6154;
+      --primary: #b45309;
+      --primary-foreground: #ffffff;
+      --chart-2: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #141210;
+        --content: #221e1a;
+        --card: #1c1916;
+        --card-border: #2e2923;
+        --border: #3d362e;
+        --foreground: #f4efe6;
+        --muted-foreground: #a89f91;
+        --primary: #d97706;
+        --primary-foreground: #141210;
+        --chart-2: #f59e0b;
+      }
+    }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 9999px;
+      background: var(--border);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background: var(--primary);
+      cursor: pointer;
+      border: 2px solid var(--primary-foreground);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 9999px;
+      background: var(--primary);
+      cursor: pointer;
+      border: 2px solid var(--primary-foreground);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    }
+    .note-btn {
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .note-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex items-center justify-center p-4 sm:p-6 m-0 select-none">
+  <div class="w-full max-w-3xl bg-[var(--card)] border border-[var(--card-border)] rounded-xl shadow-sm p-4 sm:p-6 space-y-4 min-w-0">
+
+    <!-- Header Row: Title, Active SA Readout, Play/Stop -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h2 class="text-base font-semibold tracking-tight text-[var(--foreground)]">Virtual Live Tanpura</h2>
+          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] font-mono">A=440Hz</span>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)] mt-0.5 flex flex-wrap items-center gap-x-2">
+          <span>SA: <strong id="saReadout" class="text-[var(--foreground)] font-mono">C</strong> (<span id="hzReadout" class="font-mono tabular-nums">261.6 Hz</span>)</span>
+          <span>•</span>
+          <span>Strings: <strong id="patternReadout" class="text-[var(--foreground)] font-mono">Sa – Sa – Sa – Sạ</strong></span>
+        </div>
+      </div>
+
+      <button
+        id="playBtn"
+        type="button"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 active:scale-[0.98] transition cursor-pointer shadow-sm"
+        aria-pressed="false"
+      >
+        <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5v14l11-7z"/>
+        </svg>
+        <svg id="stopIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="6" width="12" height="12" rx="1.5"/>
+        </svg>
+        <span id="playLabel">Play</span>
+      </button>
+    </div>
+
+    <!-- Animated 4-String Visualizer (Click a string to pluck manually!) -->
+    <div class="relative rounded-lg border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+      <canvas id="stringCanvas" class="w-full block cursor-pointer" style="height: 108px;" title="Click any string to pluck it manually"></canvas>
+      <div class="absolute top-1.5 right-2.5 text-xs text-[var(--muted-foreground)] pointer-events-none">
+        Click string to pluck
+      </div>
+    </div>
+
+    <!-- 12-Note SA Pitch Selector -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+        <span class="font-medium uppercase tracking-wider">Select SA (Tonic Pitch)</span>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer">
+          <span>Octave:</span>
+          <select
+            id="octaveSelect"
+            class="text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 font-mono cursor-pointer outline-none"
+          >
+            <option value="3">Low (C3–B3)</option>
+            <option value="4" selected>Mid (C4–B4)</option>
+            <option value="5">High (C5–B5)</option>
+          </select>
+        </label>
+      </div>
+      <div id="noteGrid" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5"></div>
+    </div>
+
+    <!-- Controls Row: Pattern, Volume, Tempo, Jawari -->
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-2 border-t border-[var(--card-border)] items-center">
+      <!-- Pattern Selector -->
+      <div class="sm:col-span-3 flex flex-col gap-1">
+        <label for="patternSelect" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>Pattern</span>
+        </label>
+        <select
+          id="patternSelect"
+          class="w-full text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 font-mono cursor-pointer outline-none"
+        >
+          <option value="SSSS" selected>SSSS (Sa–Sa–Sa–Sạ)</option>
+          <option value="PSSS">PSSS (Pa–Sa–Sa–Sạ)</option>
+          <option value="MSSS">MSSS (Ma–Sa–Sa–Sạ)</option>
+          <option value="NSSS">NSSS (Ni–Sa–Sa–Sạ)</option>
+        </select>
+      </div>
+
+      <!-- Volume Slider -->
+      <div class="sm:col-span-3 flex flex-col gap-1">
+        <label for="volumeSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>Volume</span>
+          <span id="volumeVal" class="font-mono tabular-nums text-[var(--foreground)]">72%</span>
+        </label>
+        <input id="volumeSlider" type="range" min="0" max="100" value="72" class="w-full accent-[var(--primary)]" />
+      </div>
+
+      <!-- Tempo Slider -->
+      <div class="sm:col-span-3 flex flex-col gap-1">
+        <label for="tempoSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>Tempo</span>
+          <span id="tempoVal" class="font-mono tabular-nums text-[var(--foreground)]">48 BPM</span>
+        </label>
+        <input id="tempoSlider" type="range" min="24" max="84" value="48" class="w-full accent-[var(--primary)]" />
+      </div>
+
+      <!-- Jawari (Overtone Shimmer) Slider -->
+      <div class="sm:col-span-3 flex flex-col gap-1">
+        <label for="jawariSlider" class="text-xs text-[var(--muted-foreground)] flex items-center justify-between">
+          <span>Jawari</span>
+          <span id="jawariVal" class="font-mono tabular-nums text-[var(--foreground)]">60%</span>
+        </label>
+        <input id="jawariSlider" type="range" min="15" max="100" value="60" class="w-full accent-[var(--primary)]" />
+      </div>
+    </div>
+
+    <!-- Subtle Status Footer -->
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)] pt-1">
+      <span id="statusText">Ready — synthesized live with Web Audio API (zero recorded files)</span>
+      <span class="font-mono tabular-nums" id="cycleReadout">Idle</span>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // Configuration & Musical Constants (A4 = 440 Hz, Just-tuned intervals)
+      // ============================================================
+      const NOTES = [
+        { name: 'C',  semitones: 0,  sharp: false, Indian: '1' },
+        { name: 'C#', semitones: 1,  sharp: true,  Indian: '1.5' },
+        { name: 'D',  semitones: 2,  sharp: false, Indian: '2' },
+        { name: 'D#', semitones: 3,  sharp: true,  Indian: '2.5' },
+        { name: 'E',  semitones: 4,  sharp: false, Indian: '3' },
+        { name: 'F',  semitones: 5,  sharp: false, Indian: '4' },
+        { name: 'F#', semitones: 6,  sharp: true,  Indian: '4.5' },
+        { name: 'G',  semitones: 7,  sharp: false, Indian: '5' },
+        { name: 'G#', semitones: 8,  sharp: true,  Indian: '5.5' },
+        { name: 'A',  semitones: 9,  sharp: false, Indian: '6' },
+        { name: 'A#', semitones: 10, sharp: true,  Indian: '6.5' },
+        { name: 'B',  semitones: 11, sharp: false, Indian: '7' },
+      ];
+
+      // Just intonation ratios relative to tonic Sa (for pure, beatless drone)
+      const PATTERNS = {
+        SSSS: {
+          label: 'Sa – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Sa',  ratio: 1.0,  detuneCents: +0.8, pan: -0.24, bass: false },
+            { label: 'Sa',  ratio: 1.0,  detuneCents:  0.0, pan: -0.08, bass: false },
+            { label: 'Sa',  ratio: 1.0,  detuneCents: -0.9, pan:  0.08, bass: false },
+            { label: 'Sạ', ratio: 0.5,  detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
+        PSSS: {
+          label: 'Pạ – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Pạ', ratio: 0.75,    detuneCents:  0.0, pan: -0.24, bass: false }, // 3/4 = lower Pa
+            { label: 'Sa',  ratio: 1.0,     detuneCents: +0.7, pan: -0.08, bass: false },
+            { label: 'Sa',  ratio: 1.0,     detuneCents: -0.7, pan:  0.08, bass: false },
+            { label: 'Sạ', ratio: 0.5,     detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
+        MSSS: {
+          label: 'Mạ – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Mạ', ratio: 2 / 3,   detuneCents:  0.0, pan: -0.24, bass: false }, // 2/3 = lower Ma
+            { label: 'Sa',  ratio: 1.0,     detuneCents: +0.7, pan: -0.08, bass: false },
+            { label: 'Sa',  ratio: 1.0,     detuneCents: -0.7, pan:  0.08, bass: false },
+            { label: 'Sạ', ratio: 0.5,     detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
+        NSSS: {
+          label: 'Nị – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Nị', ratio: 15 / 16, detuneCents:  0.0, pan: -0.24, bass: false }, // Just major 7th below Sa
+            { label: 'Sa',  ratio: 1.0,     detuneCents: +0.7, pan: -0.08, bass: false },
+            { label: 'Sa',  ratio: 1.0,     detuneCents: -0.7, pan:  0.08, bass: false },
+            { label: 'Sạ', ratio: 0.5,     detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
+      };
+
+      // Authentic unhurried rhythmic spacing across the 4-string cycle
+      const STEP_WEIGHTS = [1.32, 0.96, 0.96, 1.26];
+
+      // ============================================================
+      // State
+      // ============================================================
+      const state = {
+        selectedNoteIdx: 0,   // C
+        octave: 4,            // C4 = 261.63 Hz (middle Sa), C3 = 130.81 Hz (lower kharaj Sa)
+        pattern: 'SSSS',
+        volume: 0.72,
+        bpm: 48,
+        jawari: 0.60,
+        isPlaying: false,
+        currentString: 0,
+        cycleCount: 0,
+      };
+
+      // Note frequency helper (C4 = 261.63 Hz when octave = 4, A4 = 440 Hz)
+      function getTonicFreq() {
+        const midi = (state.octave + 1) * 12 + NOTES[state.selectedNoteIdx].semitones;
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      // ============================================================
+      // Web Audio API Tanpura Synthesis Engine
+      // ============================================================
+      let audioCtx = null;
+      let masterGain = null;
+      let bodyFilter = null;
+      let reverbSend = null;
+      let convolver = null;
+      let lowWave = null;
+      let midWave = null;
+      let shimmerWave = null;
+      let buzzCurve = null;
+      let noiseBuffer = null;
+
+      let schedulerTimer = null;
+      let nextNoteTime = 0;
+
+      // Visual vibration state for each of the 4 strings
+      const stringAnim = [
+        { energy: 0, phase: 0, pluckTime: -10 },
+        { energy: 0, phase: 0, pluckTime: -10 },
+        { energy: 0, phase: 0, pluckTime: -10 },
+        { energy: 0, phase: 0, pluckTime: -10 },
+      ];
+
+      function initAudio() {
+        if (audioCtx) {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return;
+        }
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        // Dynamics compressor keeps overlapping plucks lush and clipping-free
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.025;
+        compressor.release.value = 0.25;
+
+        // Warm wooden tumba body resonance shaping
+        bodyFilter = audioCtx.createBiquadFilter();
+        bodyFilter.type = 'peaking';
+        bodyFilter.frequency.value = 240;
+        bodyFilter.Q.value = 1.2;
+        bodyFilter.gain.value = 3.5;
+
+        const presenceFilter = audioCtx.createBiquadFilter();
+        presenceFilter.type = 'peaking';
+        presenceFilter.frequency.value = 1450;
+        presenceFilter.Q.value = 1.0;
+        presenceFilter.gain.value = 1.8;
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = state.volume * 0.55;
+
+        // Stereo Convolver reverb simulating hollow gourd resonator
+        convolver = audioCtx.createConvolver();
+        convolver.buffer = createGourdImpulse(audioCtx, 2.7, 2.8);
+
+        reverbSend = audioCtx.createGain();
+        reverbSend.gain.value = 0.36;
+
+        const reverbTone = audioCtx.createBiquadFilter();
+        reverbTone.type = 'lowpass';
+        reverbTone.frequency.value = 2800;
+
+        // Routing: strings -> bodyFilter -> presenceFilter -> compressor -> masterGain -> destination
+        //                                                 \-> reverbSend -> convolver -> reverbTone -> masterGain
+        bodyFilter.connect(presenceFilter);
+        presenceFilter.connect(compressor);
+        compressor.connect(masterGain);
+
+        presenceFilter.connect(reverbSend);
+        reverbSend.connect(convolver);
+        convolver.connect(reverbTone);
+        reverbTone.connect(masterGain);
+
+        masterGain.connect(audioCtx.destination);
+
+        // Build custom PeriodicWaves approximating the tanpura's curved-bridge harmonic spectrum
+        lowWave = buildPeriodicWave(audioCtx, [0, 1.0, 0.38, 0.12]);
+        midWave = buildPeriodicWave(audioCtx, [0, 0.15, 0.52, 0.68, 0.54, 0.48, 0.34, 0.25, 0.18]);
+        shimmerWave = buildPeriodicWave(audioCtx, [
+          0, 0, 0, 0, 0, 0,
+          0.16, 0.24, 0.32, 0.30, 0.28, 0.26, 0.23, 0.20, 0.18, 0.16, 0.14, 0.12, 0.10, 0.09, 0.08, 0.06
+        ]);
+
+        // Gentle asymmetric waveshaper simulating string grazing the flat curved bridge (jawari)
+        buzzCurve = createJawariCurve(256);
+
+        // Short soft noise buffer for fingertip brush transient
+        noiseBuffer = createNoiseBuffer(audioCtx, 0.08);
+      }
+
+      function buildPeriodicWave(ctx, amps) {
+        const real = new Float32Array(amps.length);
+        const imag = new Float32Array(amps.length);
+        for (let i = 1; i < amps.length; i++) {
+          imag[i] = amps[i];
+          real[i] = amps[i] * 0.12 * (i % 2 === 0 ? 1 : -1);
+        }
+        return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+      }
+
+      function createJawariCurve(samples) {
+        const curve = new Float32Array(samples);
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / samples - 1;
+          // Mild asymmetric soft clipping adds even & odd upper harmonics
+          const shaped = Math.tanh(1.55 * (x + 0.18 * x * x));
+          curve[i] = shaped;
+        }
+        return curve;
+      }
+
+      function createGourdImpulse(ctx, duration, decay) {
+        const length = Math.floor(ctx.sampleRate * duration);
+        const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = impulse.getChannelData(ch);
+          let last = 0;
+          for (let i = 0; i < length; i++) {
+            const t = i / length;
+            // Warm filtered noise decay
+            const white = Math.random() * 2 - 1;
+            last = last * 0.62 + white * 0.38;
+            const env = Math.pow(1 - t, decay) * (1 - Math.exp(-i / (ctx.sampleRate * 0.015)));
+            data[i] = last * env * 0.55;
+          }
+        }
+        return impulse;
+      }
+
+      function createNoiseBuffer(ctx, duration) {
+        const length = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (length * 0.28));
+        }
+        return buffer;
+      }
+
+      function pluckString(stringIdx, time, humanize = true) {
+        if (!audioCtx) initAudio();
+        const cfg = PATTERNS[state.pattern].strings[stringIdx];
+        const baseFreq = getTonicFreq() * cfg.ratio;
+        const j = state.jawari; // 0.15 .. 1.0
+
+        const ampJitter = humanize ? (0.93 + Math.random() * 0.14) : 1.0;
+        const decayBase = cfg.bass ? 6.8 : 5.6;
+
+        // Per-string stereo panner
+        const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
+        const stringOut = panner || bodyFilter;
+        if (panner) {
+          panner.pan.value = cfg.pan;
+          panner.connect(bodyFilter);
+        }
+
+        // ---- Band 1: Warm Fundamental & Octave Body ----
+        const oscLow = audioCtx.createOscillator();
+        oscLow.setPeriodicWave(lowWave);
+        oscLow.frequency.setValueAtTime(baseFreq, time);
+        // Subtle pitch bend on pluck release (realistic string tension)
+        oscLow.detune.setValueAtTime(cfg.detuneCents + 3.2, time);
+        oscLow.detune.linearRampToValueAtTime(cfg.detuneCents, time + 0.35);
+
+        const gainLow = audioCtx.createGain();
+        const peakLow = (cfg.bass ? 0.36 : 0.24) * ampJitter;
+        gainLow.gain.setValueAtTime(0.0001, time);
+        gainLow.gain.linearRampToValueAtTime(peakLow, time + (cfg.bass ? 0.075 : 0.055));
+        gainLow.gain.exponentialRampToValueAtTime(0.0008, time + decayBase);
+
+        const filterLow = audioCtx.createBiquadFilter();
+        filterLow.type = 'lowpass';
+        filterLow.frequency.setValueAtTime(Math.max(480, baseFreq * 4.5), time);
+
+        oscLow.connect(filterLow);
+        filterLow.connect(gainLow);
+        gainLow.connect(stringOut);
+
+        // ---- Band 2: Blooming Mid Harmonics (The "Singing" Tanpura Body) ----
+        const oscMid = audioCtx.createOscillator();
+        oscMid.setPeriodicWave(midWave);
+        oscMid.frequency.setValueAtTime(baseFreq, time);
+        oscMid.detune.setValueAtTime(cfg.detuneCents - 0.5, time);
+
+        const filterMid = audioCtx.createBiquadFilter();
+        filterMid.type = 'bandpass';
+        const midStart = Math.min(4800, baseFreq * (5.2 + j * 4.5));
+        const midEnd = Math.min(3000, baseFreq * (2.6 + j * 2.2));
+        filterMid.frequency.setValueAtTime(midStart, time);
+        filterMid.frequency.exponentialRampToValueAtTime(midEnd, time + decayBase * 0.72);
+        filterMid.Q.value = 1.15;
+
+        const gainMid = audioCtx.createGain();
+        const peakMid = (0.14 + j * 0.16) * ampJitter;
+        gainMid.gain.setValueAtTime(0.0001, time);
+        // Signature delayed harmonic bloom characteristic of curved bridge jawari
+        gainMid.gain.linearRampToValueAtTime(peakMid * 0.65, time + 0.09);
+        gainMid.gain.linearRampToValueAtTime(peakMid, time + 0.36);
+        gainMid.gain.exponentialRampToValueAtTime(0.0006, time + decayBase * 0.92);
+
+        oscMid.connect(filterMid);
+        filterMid.connect(gainMid);
+        gainMid.connect(stringOut);
+
+        // ---- Band 3: Upper Shimmer & Gentle Jawari Buzz ----
+        const oscShim = audioCtx.createOscillator();
+        oscShim.setPeriodicWave(shimmerWave);
+        oscShim.frequency.setValueAtTime(baseFreq, time);
+        oscShim.detune.setValueAtTime(cfg.detuneCents + (stringIdx - 1.5) * 0.4, time);
+
+        const shaper = audioCtx.createWaveShaper();
+        shaper.curve = buzzCurve;
+        shaper.oversample = '2x';
+
+        const filterShim = audioCtx.createBiquadFilter();
+        filterShim.type = 'bandpass';
+        const shimCenter = Math.min(5800, Math.max(1200, baseFreq * (7.5 + j * 5.0)));
+        filterShim.frequency.setValueAtTime(shimCenter * 1.25, time);
+        filterShim.frequency.exponentialRampToValueAtTime(shimCenter * 0.68, time + decayBase * 0.58);
+        filterShim.Q.value = 1.7;
+
+        const gainShim = audioCtx.createGain();
+        const peakShim = (0.025 + j * 0.115) * ampJitter;
+        gainShim.gain.setValueAtTime(0.0001, time);
+        gainShim.gain.linearRampToValueAtTime(peakShim, time + 0.16);
+        gainShim.gain.exponentialRampToValueAtTime(0.0004, time + decayBase * 0.72);
+
+        oscShim.connect(shaper);
+        shaper.connect(filterShim);
+        filterShim.connect(gainShim);
+        gainShim.connect(stringOut);
+
+        // ---- Soft Fingertip Brush Transient ----
+        const brush = audioCtx.createBufferSource();
+        brush.buffer = noiseBuffer;
+        const brushFilter = audioCtx.createBiquadFilter();
+        brushFilter.type = 'bandpass';
+        brushFilter.frequency.value = Math.min(3400, baseFreq * 5.5);
+        brushFilter.Q.value = 2.0;
+        const brushGain = audioCtx.createGain();
+        brushGain.gain.setValueAtTime(0.032 * ampJitter, time);
+        brushGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
+
+        brush.connect(brushFilter);
+        brushFilter.connect(brushGain);
+        brushGain.connect(stringOut);
+
+        // Start & stop nodes cleanly
+        const stopAt = time + decayBase + 0.15;
+        oscLow.start(time); oscLow.stop(stopAt);
+        oscMid.start(time); oscMid.stop(stopAt);
+        oscShim.start(time); oscShim.stop(stopAt);
+        brush.start(time); brush.stop(time + 0.08);
+
+        // Schedule visual string excitation close to audio trigger time
+        const delayMs = Math.max(0, (time - audioCtx.currentTime) * 1000);
+        setTimeout(() => {
+          triggerStringVisual(stringIdx);
+        }, delayMs);
+      }
+
+      function triggerStringVisual(idx) {
+        stringAnim[idx].energy = 1.0;
+        stringAnim[idx].pluckTime = performance.now();
+        updateCycleReadout(idx);
+      }
+
+      function updateCycleReadout(idx) {
+        const el = document.getElementById('cycleReadout');
+        const cfg = PATTERNS[state.pattern].strings[idx];
+        el.textContent = state.isPlaying
+          ? `String ${idx + 1}/4 • ${cfg.label}`
+          : `Plucked ${cfg.label}`;
+      }
+
+      // ============================================================
+      // Look-ahead Precision Scheduler
+      // ============================================================
+      function scheduler() {
+        if (!state.isPlaying || !audioCtx) return;
+        const lookaheadSec = 0.14;
+        while (nextNoteTime < audioCtx.currentTime + lookaheadSec) {
+          const idx = state.currentString;
+          const microJitter = (Math.random() - 0.5) * 0.022;
+          pluckString(idx, Math.max(audioCtx.currentTime + 0.005, nextNoteTime + microJitter), true);
+
+          const beatSec = 60 / state.bpm;
+          nextNoteTime += beatSec * STEP_WEIGHTS[idx];
+
+          state.currentString = (state.currentString + 1) % 4;
+          if (state.currentString === 0) state.cycleCount++;
+        }
+        schedulerTimer = setTimeout(scheduler, 45);
+      }
+
+      function togglePlay() {
+        if (!state.isPlaying) {
+          initAudio();
+          state.isPlaying = true;
+          state.currentString = 0;
+          nextNoteTime = audioCtx.currentTime + 0.06;
+          if (masterGain) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.setTargetAtTime(state.volume * 0.55, audioCtx.currentTime, 0.06);
+          }
+          scheduler();
+          updatePlayUI();
+        } else {
+          state.isPlaying = false;
+          if (schedulerTimer) {
+            clearTimeout(schedulerTimer);
+            schedulerTimer = null;
+          }
+          if (audioCtx && masterGain) {
+            masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+            masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.18);
+          }
+          updatePlayUI();
+          document.getElementById('cycleReadout').textContent = 'Stopped';
+        }
+      }
+
+      // ============================================================
+      // Canvas Visualizer (Theme-aware vibrating tanpura strings)
+      // ============================================================
+      const canvas = document.getElementById('stringCanvas');
+      const ctx2d = canvas.getContext('2d');
+      let themeColors = {};
+
+      function readThemeColors() {
+        const s = getComputedStyle(document.documentElement);
+        themeColors = {
+          fg: s.getPropertyValue('--foreground').trim() || '#1f2937',
+          muted: s.getPropertyValue('--muted-foreground').trim() || '#6b7280',
+          primary: s.getPropertyValue('--primary').trim() || '#b45309',
+          border: s.getPropertyValue('--border').trim() || '#d1d5db',
+          accent: s.getPropertyValue('--chart-2').trim() || s.getPropertyValue('--primary').trim() || '#d97706',
+        };
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getStringY(idx, h) {
+        const pad = 19;
+        const usable = h - pad * 2;
+        return pad + (usable / 3) * idx;
+      }
+
+      function drawStrings() {
+        const w = canvas.getBoundingClientRect().width;
+        const h = canvas.getBoundingClientRect().height;
+        ctx2d.clearRect(0, 0, w, h);
+
+        const leftX = 56;
+        const rightX = w - 24;
+        const bridgeX = rightX - 18;
+        const stringsCfg = PATTERNS[state.pattern].strings;
+        const now = performance.now();
+
+        // Subtle curved Jawari bridge bar on right & nut bar on left
+        ctx2d.strokeStyle = themeColors.border;
+        ctx2d.lineWidth = 4;
+        ctx2d.lineCap = 'round';
+        ctx2d.beginPath();
+        ctx2d.moveTo(leftX, 10);
+        ctx2d.lineTo(leftX, h - 10);
+        ctx2d.stroke();
+
+        ctx2d.lineWidth = 6;
+        ctx2d.beginPath();
+        ctx2d.moveTo(bridgeX, 8);
+        ctx2d.quadraticCurveTo(bridgeX + 5, h / 2, bridgeX, h - 8);
+        ctx2d.stroke();
+
+        // Draw each of the 4 strings
+        for (let i = 0; i < 4; i++) {
+          const y = getStringY(i, h);
+          const anim = stringAnim[i];
+          const dt = (now - anim.pluckTime) / 1000;
+          anim.energy = dt >= 0 ? Math.exp(-dt * 1.15) : 0;
+
+          const active = anim.energy > 0.04;
+          const isBass = stringsCfg[i].bass;
+
+          // Left label (note + string number)
+          ctx2d.font = active ? '600 12px ui-monospace, SFMono-Regular, monospace' : '500 12px ui-monospace, SFMono-Regular, monospace';
+          ctx2d.fillStyle = active ? themeColors.primary : themeColors.muted;
+          ctx2d.textAlign = 'left';
+          ctx2d.textBaseline = 'middle';
+          ctx2d.fillText(`${i + 1} ${stringsCfg[i].label}`, 12, y);
+
+          // Tiny glowing dot near bridge (representing cotton jiva thread)
+          ctx2d.beginPath();
+          ctx2d.arc(bridgeX - 7, y, active ? 3.2 : 2.2, 0, Math.PI * 2);
+          ctx2d.fillStyle = active ? themeColors.primary : themeColors.border;
+          ctx2d.fill();
+
+          // Vibrating wave string
+          ctx2d.beginPath();
+          const len = bridgeX - leftX;
+          const segments = 56;
+          const amp = anim.energy * (isBass ? 7.5 : 5.5);
+          const freqVisual = 16 + i * 3 + (1 - state.jawari) * -3;
+
+          for (let s = 0; s <= segments; s++) {
+            const u = s / segments;
+            const x = leftX + u * len;
+            const env = Math.sin(u * Math.PI);
+            const ripple =
+              Math.sin(now * 0.048 + u * freqVisual) * 0.72 +
+              Math.sin(now * 0.091 - u * (freqVisual * 1.6)) * 0.28 * state.jawari;
+            const yy = y + env * amp * ripple;
+            if (s === 0) ctx2d.moveTo(x, yy);
+            else ctx2d.lineTo(x, yy);
+          }
+
+          ctx2d.lineWidth = (isBass ? 2.6 : 1.7) + anim.energy * 0.9;
+          ctx2d.strokeStyle = active ? themeColors.primary : themeColors.border;
+          ctx2d.globalAlpha = active ? 0.55 + anim.energy * 0.45 : 0.85;
+          ctx2d.stroke();
+          ctx2d.globalAlpha = 1;
+
+          // Active halo on plucked string
+          if (anim.energy > 0.12) {
+            ctx2d.beginPath();
+            ctx2d.moveTo(leftX, y);
+            ctx2d.lineTo(bridgeX, y);
+            ctx2d.lineWidth = isBass ? 5 : 3.5;
+            ctx2d.strokeStyle = themeColors.primary;
+            ctx2d.globalAlpha = anim.energy * 0.16;
+            ctx2d.stroke();
+            ctx2d.globalAlpha = 1;
+          }
+        }
+
+        requestAnimationFrame(drawStrings);
+      }
+
+      // Click on canvas to pluck individual string manually
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clickY = e.clientY - rect.top;
+        let closestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < 4; i++) {
+          const d = Math.abs(clickY - getStringY(i, rect.height));
+          if (d < bestDist) {
+            bestDist = d;
+            closestIdx = i;
+          }
+        }
+        initAudio();
+        if (masterGain && !state.isPlaying) {
+          masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+          masterGain.gain.setTargetAtTime(state.volume * 0.55, audioCtx.currentTime, 0.02);
+        }
+        pluckString(closestIdx, audioCtx.currentTime + 0.01, false);
+      });
+
+      // ============================================================
+      // UI Construction & Events
+      // ============================================================
+      const noteGrid = document.getElementById('noteGrid');
+      const noteButtons = [];
+
+      function buildNoteButtons() {
+        NOTES.forEach((n, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.idx = idx;
+          btn.className = 'note-btn rounded-md border py-1.5 px-1 text-center font-mono text-xs font-semibold cursor-pointer flex flex-col items-center justify-center leading-tight';
+          btn.innerHTML = `<span>${n.name}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedNoteIdx = idx;
+            updateNoteUI();
+            if (!state.isPlaying && audioCtx) {
+              // Subtle preview pluck when switching Sa after audio unlocked
+              masterGain.gain.setTargetAtTime(state.volume * 0.55, audioCtx.currentTime, 0.02);
+              pluckString(1, audioCtx.currentTime + 0.01, false);
+            }
+          });
+          noteGrid.appendChild(btn);
+          noteButtons.push(btn);
+        });
+        updateNoteUI();
+      }
+
+      function updateNoteUI() {
+        const note = NOTES[state.selectedNoteIdx];
+        noteButtons.forEach((btn, idx) => {
+          const active = idx === state.selectedNoteIdx;
+          const isSharp = NOTES[idx].sharp;
+          if (active) {
+            btn.className = 'note-btn rounded-md border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] py-1.5 px-1 text-center font-mono text-xs font-semibold cursor-pointer shadow-sm';
+          } else if (isSharp) {
+            btn.className = 'note-btn rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:border-[var(--primary)] py-1.5 px-1 text-center font-mono text-xs font-medium cursor-pointer';
+          } else {
+            btn.className = 'note-btn rounded-md border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] py-1.5 px-1 text-center font-mono text-xs font-medium cursor-pointer';
+          }
+        });
+
+        const hz = getTonicFreq();
+        document.getElementById('saReadout').textContent = `${note.name}${state.octave}`;
+        document.getElementById('hzReadout').textContent = `${hz.toFixed(1)} Hz`;
+      }
+
+      function updatePlayUI() {
+        const playBtn = document.getElementById('playBtn');
+        const playIcon = document.getElementById('playIcon');
+        const stopIcon = document.getElementById('stopIcon');
+        const playLabel = document.getElementById('playLabel');
+        const statusText = document.getElementById('statusText');
+
+        playBtn.setAttribute('aria-pressed', String(state.isPlaying));
+        if (state.isPlaying) {
+          playIcon.classList.add('hidden');
+          stopIcon.classList.remove('hidden');
+          playLabel.textContent = 'Stop';
+          statusText.textContent = 'Playing live Web Audio API synthesis';
+        } else {
+          playIcon.classList.remove('hidden');
+          stopIcon.classList.add('hidden');
+          playLabel.textContent = 'Play';
+          statusText.textContent = 'Paused — synthesized live with Web Audio API';
+        }
+      }
+
+      document.getElementById('playBtn').addEventListener('click', togglePlay);
+
+      document.getElementById('octaveSelect').addEventListener('change', (e) => {
+        state.octave = Number(e.target.value);
+        updateNoteUI();
+      });
+
+      document.getElementById('patternSelect').addEventListener('change', (e) => {
+        state.pattern = e.target.value;
+        document.getElementById('patternReadout').textContent = PATTERNS[state.pattern].label;
+      });
+
+      document.getElementById('volumeSlider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.volume = val / 100;
+        document.getElementById('volumeVal').textContent = `${val}%`;
+        if (audioCtx && masterGain && state.isPlaying) {
+          masterGain.gain.setTargetAtTime(state.volume * 0.55, audioCtx.currentTime, 0.04);
+        }
+      });
+
+      document.getElementById('tempoSlider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.bpm = val;
+        document.getElementById('tempoVal').textContent = `${val} BPM`;
+      });
+
+      document.getElementById('jawariSlider').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        state.jawari = val / 100;
+        document.getElementById('jawariVal').textContent = `${val}%`;
+      });
+
+      // Spacebar shortcut to play/stop
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'INPUT') {
+          e.preventDefault();
+          togglePlay();
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(resizeCanvas).observe(canvas);
+      }
+      window.addEventListener('themechange', readThemeColors);
+
+      // Initialize
+      buildNoteButtons();
+      readThemeColors();
+      resizeCanvas();
+      requestAnimationFrame(drawStrings);
+    })();
+  </script>
+</body>
+</html>
