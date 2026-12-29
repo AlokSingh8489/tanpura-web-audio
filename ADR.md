@@ -9,11 +9,12 @@
 | ID | Title | Status | Date |
 | :--- | :--- | :--- | :--- |
 | [ADR-0001](#adr-0001-use-client-side-web-audio-api-synthesis) | Use client-side Web Audio API synthesis | Accepted | 2026-12-29 |
-| [ADR-0002](#adr-0002-default-to-ssss-tuning-with-just-intonation-and-lower-octave-kharaj) | Default to `SSSS` tuning with just intonation and lower-octave *kharaj* | Accepted | 2026-12-29 |
+| [ADR-0002](#adr-0002-default-to-ssss-tuning-with-just-intonation-and-lower-octave-kharaj) | Default to `SSSS` tuning with just intonation and lower-octave *kharaj* | Superseded by [ADR-0007](#adr-0007-switch-default-tuning-to-traditional-concert-psss-with-dsss-and-a4-calibration) | 2026-12-29 |
 | [ADR-0003](#adr-0003-three-band-periodicwave-synthesis-with-waveshaper-jawari-and-convolver-reverb) | Three-band `PeriodicWave` synthesis with `WaveShaperNode` *jawari* and `ConvolverNode` reverb | Accepted | 2026-12-29 |
 | [ADR-0004](#adr-0004-ui-control-set-modeled-on-anubodh-virtual-live-tanpura) | UI control set modeled on Anubodh Virtual Live Tanpura | Accepted (UI polish pending) | 2026-12-29 |
 | [ADR-0005](#adr-0005-look-ahead-scheduler-with-asymmetric-tanpura-cadence) | Look-ahead scheduler with asymmetric tanpura cadence | Accepted | 2026-12-29 |
 | [ADR-0006](#adr-0006-single-file-zero-dependency-html-prototype-first) | Single-file, zero-dependency HTML prototype first | Accepted | 2026-12-29 |
+| [ADR-0007](#adr-0007-switch-default-tuning-to-traditional-concert-psss-with-dsss-and-a4-calibration) | Switch default tuning to traditional concert `PSSS` with `DSSS` and `A4` calibration | Accepted | 2026-12-29 |
 
 ---
 
@@ -36,7 +37,7 @@
 
 ## ADR-0002: Default to `SSSS` Tuning with Just Intonation and Lower-Octave *Kharaj*
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0007](#adr-0007-switch-default-tuning-to-traditional-concert-psss-with-dsss-and-a4-calibration)
 - **Date:** 2026-12-29
 - **Context:** The user explicitly requested the notes `Sa, Sa, Sa, Sa`. Playing four identical unison oscillators produces a flat, phase-locked tone that lacks the depth of a real tanpura. Additionally, laptop/phone speakers attenuate very deep bass (`< 80 Hz`).
 - **Options Considered:**
@@ -102,3 +103,19 @@
 - **Consequences:**
   - *Pros:* Instant preview inside chat and zero build pipeline overhead.
   - *Cons:* Prototype relies on host CSS theme tokens (`--card`, `--foreground`, `--primary`, etc.) until exported with standalone `:root` fallback values.
+
+---
+
+## ADR-0007: Switch Default Tuning to Traditional Concert `PSSS` with `DSSS` and `A4` Calibration
+
+- **Status:** Accepted *(supersedes [ADR-0002](#adr-0002-default-to-ssss-tuning-with-just-intonation-and-lower-octave-kharaj))*
+- **Date:** 2026-12-29
+- **Context:** After confirming the difference between standard **`Pạ – Sa – Sa – Sạ`** and the initial **`Sa – Sa – Sa – Sạ`** default, the user clarified the goal: *"build a traditional tanpura that can be used in concert."*
+- **Decision:**
+  - Set **`PSSS` (`Pạ – Sa – Sa – Sạ`)** as the default pattern using just intonation (`Pạ = 3/4`, `Sa = 1.0` with `+0.7`/`-0.7` cents micro-detuning, `Sạ = 0.5`).
+  - Retain `MSSS` (`2/3`), `NSSS` (`15/16`), and `SSSS` as selectable patterns, and add **`DSSS` (`Dhạ = 5/6`)** for traditional raga coverage.
+  - Add **`A4` reference calibration** (`432 Hz`, `440 Hz`, `442 Hz`) so performers can match harmonium, bansuri, or stage ensemble tuning.
+  - Increase stop fade-out time constant (`0.18s` → `0.32s`) for a smoother concert ring-out.
+- **Consequences:**
+  - *Pros:* Immediately ready for traditional concert accompaniment across ragas; matches the reference Anubodh `PSSS` convention out of the box.
+  - *Cons:* Neutral `SSSS` practice mode now requires selecting `SSSS` from the Pattern dropdown.

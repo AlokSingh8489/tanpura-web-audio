@@ -79,12 +79,12 @@
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h2 class="text-base font-semibold tracking-tight text-[var(--foreground)]">Virtual Live Tanpura</h2>
-          <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] font-mono">A=440Hz</span>
+          <span id="refBadge" class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)] font-mono">A=440Hz</span>
         </div>
         <div class="text-xs text-[var(--muted-foreground)] mt-0.5 flex flex-wrap items-center gap-x-2">
-          <span>SA: <strong id="saReadout" class="text-[var(--foreground)] font-mono">C</strong> (<span id="hzReadout" class="font-mono tabular-nums">261.6 Hz</span>)</span>
+          <span>SA: <strong id="saReadout" class="text-[var(--foreground)] font-mono">C4</strong> (<span id="hzReadout" class="font-mono tabular-nums">261.6 Hz</span>)</span>
           <span>•</span>
-          <span>Strings: <strong id="patternReadout" class="text-[var(--foreground)] font-mono">Sa – Sa – Sa – Sạ</strong></span>
+          <span>Strings: <strong id="patternReadout" class="text-[var(--foreground)] font-mono">Pạ – Sa – Sa – Sạ</strong></span>
         </div>
       </div>
 
@@ -114,19 +114,32 @@
 
     <!-- 12-Note SA Pitch Selector -->
     <div class="space-y-1.5">
-      <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
         <span class="font-medium uppercase tracking-wider">Select SA (Tonic Pitch)</span>
-        <label class="inline-flex items-center gap-1.5 cursor-pointer">
-          <span>Octave:</span>
-          <select
-            id="octaveSelect"
-            class="text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 font-mono cursor-pointer outline-none"
-          >
-            <option value="3">Low (C3–B3)</option>
-            <option value="4" selected>Mid (C4–B4)</option>
-            <option value="5">High (C5–B5)</option>
-          </select>
-        </label>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <span>A4:</span>
+            <select
+              id="refFreqSelect"
+              class="text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 font-mono cursor-pointer outline-none"
+            >
+              <option value="432">432 Hz</option>
+              <option value="440" selected>440 Hz</option>
+              <option value="442">442 Hz</option>
+            </select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <span>Octave:</span>
+            <select
+              id="octaveSelect"
+              class="text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded px-1.5 py-0.5 font-mono cursor-pointer outline-none"
+            >
+              <option value="3">Low (C3–B3)</option>
+              <option value="4" selected>Mid (C4–B4)</option>
+              <option value="5">High (C5–B5)</option>
+            </select>
+          </label>
+        </div>
       </div>
       <div id="noteGrid" class="grid grid-cols-6 sm:grid-cols-12 gap-1.5"></div>
     </div>
@@ -142,10 +155,11 @@
           id="patternSelect"
           class="w-full text-xs bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-md px-2 py-1.5 font-mono cursor-pointer outline-none"
         >
-          <option value="SSSS" selected>SSSS (Sa–Sa–Sa–Sạ)</option>
-          <option value="PSSS">PSSS (Pa–Sa–Sa–Sạ)</option>
-          <option value="MSSS">MSSS (Ma–Sa–Sa–Sạ)</option>
-          <option value="NSSS">NSSS (Ni–Sa–Sa–Sạ)</option>
+          <option value="PSSS" selected>PSSS (Pạ–Sa–Sa–Sạ)</option>
+          <option value="MSSS">MSSS (Mạ–Sa–Sa–Sạ)</option>
+          <option value="NSSS">NSSS (Nị–Sa–Sa–Sạ)</option>
+          <option value="DSSS">DSSS (Dhạ–Sa–Sa–Sạ)</option>
+          <option value="SSSS">SSSS (Sa–Sa–Sa–Sạ)</option>
         </select>
       </div>
 
@@ -187,7 +201,7 @@
   <script>
     (() => {
       // ============================================================
-      // Configuration & Musical Constants (A4 = 440 Hz, Just-tuned intervals)
+      // Configuration & Musical Constants (Just-tuned concert intervals)
       // ============================================================
       const NOTES = [
         { name: 'C',  semitones: 0,  sharp: false, Indian: '1' },
@@ -204,17 +218,8 @@
         { name: 'B',  semitones: 11, sharp: false, Indian: '7' },
       ];
 
-      // Just intonation ratios relative to tonic Sa (for pure, beatless drone)
+      // Just intonation ratios relative to tonic Sa (for pure, beatless concert drone)
       const PATTERNS = {
-        SSSS: {
-          label: 'Sa – Sa – Sa – Sạ',
-          strings: [
-            { label: 'Sa',  ratio: 1.0,  detuneCents: +0.8, pan: -0.24, bass: false },
-            { label: 'Sa',  ratio: 1.0,  detuneCents:  0.0, pan: -0.08, bass: false },
-            { label: 'Sa',  ratio: 1.0,  detuneCents: -0.9, pan:  0.08, bass: false },
-            { label: 'Sạ', ratio: 0.5,  detuneCents:  0.0, pan:  0.24, bass: true  },
-          ],
-        },
         PSSS: {
           label: 'Pạ – Sa – Sa – Sạ',
           strings: [
@@ -242,6 +247,24 @@
             { label: 'Sạ', ratio: 0.5,     detuneCents:  0.0, pan:  0.24, bass: true  },
           ],
         },
+        DSSS: {
+          label: 'Dhạ – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Dhạ', ratio: 5 / 6,  detuneCents:  0.0, pan: -0.24, bass: false }, // Just minor 3rd below Sa (shuddh Dha)
+            { label: 'Sa',   ratio: 1.0,    detuneCents: +0.7, pan: -0.08, bass: false },
+            { label: 'Sa',   ratio: 1.0,    detuneCents: -0.7, pan:  0.08, bass: false },
+            { label: 'Sạ',  ratio: 0.5,    detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
+        SSSS: {
+          label: 'Sa – Sa – Sa – Sạ',
+          strings: [
+            { label: 'Sa',  ratio: 1.0,  detuneCents: +0.8, pan: -0.24, bass: false },
+            { label: 'Sa',  ratio: 1.0,  detuneCents:  0.0, pan: -0.08, bass: false },
+            { label: 'Sa',  ratio: 1.0,  detuneCents: -0.9, pan:  0.08, bass: false },
+            { label: 'Sạ', ratio: 0.5,  detuneCents:  0.0, pan:  0.24, bass: true  },
+          ],
+        },
       };
 
       // Authentic unhurried rhythmic spacing across the 4-string cycle
@@ -253,7 +276,8 @@
       const state = {
         selectedNoteIdx: 0,   // C
         octave: 4,            // C4 = 261.63 Hz (middle Sa), C3 = 130.81 Hz (lower kharaj Sa)
-        pattern: 'SSSS',
+        a4: 440,              // Concert reference pitch (Hz)
+        pattern: 'PSSS',      // Traditional concert default: Pạ–Sa–Sa–Sạ
         volume: 0.72,
         bpm: 48,
         jawari: 0.60,
@@ -262,10 +286,10 @@
         cycleCount: 0,
       };
 
-      // Note frequency helper (C4 = 261.63 Hz when octave = 4, A4 = 440 Hz)
+      // Note frequency helper relative to selected A4 concert reference
       function getTonicFreq() {
         const midi = (state.octave + 1) * 12 + NOTES[state.selectedNoteIdx].semitones;
-        return 440 * Math.pow(2, (midi - 69) / 12);
+        return state.a4 * Math.pow(2, (midi - 69) / 12);
       }
 
       // ============================================================
@@ -808,6 +832,12 @@
       }
 
       document.getElementById('playBtn').addEventListener('click', togglePlay);
+
+      document.getElementById('refFreqSelect').addEventListener('change', (e) => {
+        state.a4 = Number(e.target.value);
+        document.getElementById('refBadge').textContent = `A=${state.a4}Hz`;
+        updateNoteUI();
+      });
 
       document.getElementById('octaveSelect').addEventListener('change', (e) => {
         state.octave = Number(e.target.value);

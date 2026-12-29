@@ -1,6 +1,6 @@
-# Digital Tanpura (`Sa – Sa – Sa – Sạ`)
+# Digital Tanpura (`Pạ – Sa – Sa – Sạ`)
 
-A browser-based digital tanpura built with the **Web Audio API** (zero recorded audio files), inspired by the control layout of the [Anubodh Virtual Live Tanpura](https://www.anubodh.com/tanpura.php) and defaulting to **`Sa – Sa – Sa – Sạ` (`SSSS`)**.
+A browser-based traditional concert digital tanpura built with the **Web Audio API** (zero recorded audio files), inspired by the control layout of the [Anubodh Virtual Live Tanpura](https://www.anubodh.com/tanpura.php) and defaulting to **`Pạ – Sa – Sa – Sạ` (`PSSS`)**.
 
 ---
 
@@ -74,15 +74,23 @@ Original interactive prototype artifact:
 - Copied the interactive prototype into `index.html` with built-in light/dark `:root` CSS fallback variables so it runs directly in any browser without host theme tokens.
 - Added `.gitignore` and initialized a local Git repository on branch `main` with the initial commit (`e133bfc`).
 
-### Step 7 — Push to GitHub (`tanpura-web-audio`) *(Current)*
+### Step 7 — Push to GitHub (`tanpura-web-audio`)
 - Created private GitHub repository [`AlokSingh8489/tanpura-web-audio`](https://github.com/AlokSingh8489/tanpura-web-audio).
-- Connected `origin` remote and pushed branch `main`.
+- Connected `origin` remote and pushed branch `initial-setup` (set as default branch on GitHub).
+
+### Step 8 — Traditional Concert Tanpura Upgrade (`v0.2`) *(Current)*
+- Switched default tuning from `SSSS` to **`PSSS` (`Pạ – Sa – Sa – Sạ`)**, matching traditional concert practice and the reference Anubodh layout.
+- Added **`DSSS` (`Dhạ – Sa – Sa – Sạ`, just-intonation ratio `5/6`)** alongside `MSSS`, `NSSS`, and `SSSS`.
+- Added **`A4` concert pitch calibration** (`432 Hz`, `440 Hz`, `442 Hz`).
+- Softened the stop fade-out (`0.32s` time constant) so the drone settles naturally on stage.
+- Synced updates to both `index.html` and the inline preview artifact `digital_tanpura.html`.
 
 ---
 
 ## Next Planned Steps
 - [x] Create a standalone browser-runnable `index.html` inside `digital-tanpura/` with CSS `:root` theme fallbacks (no host token dependency).
 - [x] Connect a GitHub remote and push the repository (`AlokSingh8489/tanpura-web-audio`, private).
+- [x] Switch default tuning to traditional concert **`PSSS` (`Pạ – Sa – Sa – Sạ`)** and add `A4` pitch calibration.
 - [ ] Compare/match visual styling directly against a screenshot of the target UI (colors, string orientation, tanpura graphic, button styling).
-- [ ] Refine audio realism based on listening feedback (decay time, *jawari* curve, optional gentle detune slider, optional `Pa`/octave fine-tuning *manka* cents controls).
+- [ ] Refine audio realism based on listening feedback (decay time, *jawari* curve, optional per-string *manka* fine-tuning cents controls).
 - [ ] Optional: Add toggle between synthesized Web Audio mode and real sample playback (`AudioBufferSourceNode`).

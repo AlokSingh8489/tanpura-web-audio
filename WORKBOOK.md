@@ -10,8 +10,8 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 
 | Metric | Value |
 | :--- | :--- |
-| Current Stage | Prototype v0.1 + Documentation Initialized |
-| Default Tuning | `SSSS` (`Sa – Sa – Sa – Sạ`), `A = 440 Hz`, Mid (`C4–B4`) |
+| Current Stage | Concert Tanpura v0.2 + GitHub Pushed |
+| Default Tuning | `PSSS` (`Pạ – Sa – Sa – Sạ`), `A4` selectable (`432 / 440 / 442 Hz`), Mid (`C4–B4`) |
 | Audio Engine | Live Web Audio API synthesis (zero recorded audio files) |
 | Last Updated | 2026-12-29 |
 
@@ -31,7 +31,9 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 | CHG-008 | 2026-12-29 | Documentation | Docs | Initialized `README.md`, `WORKBOOK.md`, and `ADR.md` inside `/home/antigravity/digital-tanpura/`. | `README.md`, `WORKBOOK.md`, `ADR.md` | Done |
 | CHG-009 | 2026-12-29 | Prototype | Feature | Copied prototype to standalone `index.html` with light/dark `:root` CSS fallback variables and centered layout for direct browser use. | `index.html` | Done |
 | CHG-010 | 2026-12-29 | Repository | Setup | Initialized local Git repository (`main` branch), added `.gitignore`, and created the initial commit. | `.gitignore`, `.git/` | Done |
-| CHG-011 | 2026-12-29 | Repository | Setup | Created private GitHub repo `AlokSingh8489/tanpura-web-audio`, added `origin` remote, and pushed `main`. | `README.md`, `WORKBOOK.md` | Done |
+| CHG-011 | 2026-12-29 | Repository | Setup | Created private GitHub repo `AlokSingh8489/tanpura-web-audio`, added `origin` remote, and pushed `initial-setup` branch. | `README.md`, `WORKBOOK.md` | Done |
+| CHG-012 | 2026-12-29 | Audio / Tuning | Feature | Switched default pattern to traditional concert **`PSSS` (`Pạ – Sa – Sa – Sạ`)**, added **`DSSS` (`Dhạ – Sa – Sa – Sạ`, ratio `5/6`)**, added **`A4` calibration (`432 / 440 / 442 Hz`)**, and softened stop fade-out (`0.32s`). Synced both `index.html` and artifact. | `index.html`, `digital_tanpura.html` | Done |
+| CHG-013 | 2026-12-29 | Documentation | Docs | Updated `README.md` (Step 8), `WORKBOOK.md`, and added `ADR-0007` superseding `ADR-0002`. | `README.md`, `WORKBOOK.md`, `ADR.md` | Done |
 
 ---
 
@@ -44,6 +46,7 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 | VER-003 | Web Audio Ramps | Audited all `exponentialRampToValueAtTime` calls via `rg` to ensure strictly positive targets | Pass (all targets `> 0`) | 2026-12-29 |
 | VER-004 | Visual UI Fidelity vs. Anubodh | Pending user screenshot or side-by-side review (remote site failed to load in sandbox browser) | Pending | — |
 | VER-005 | Listening / Acoustic Tuning Test | Pending user ear test for warmth, *jawari* balance, tempo feel, and volume levels | Pending | — |
+| VER-006 | v0.2 Concert Upgrade Checks | Verified JS syntax, 21/21 DOM IDs, and `pattern: 'PSSS'` default in both `index.html` and `digital_tanpura.html` | Pass | 2026-12-29 |
 
 ---
 
