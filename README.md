@@ -70,15 +70,19 @@ Original interactive prototype artifact:
   - `WORKBOOK.md` (change log & verification workbook)
   - `ADR.md` (Architecture Decision Records)
 
-### Step 6 — Git Repository & Standalone `index.html` *(Current)*
+### Step 6 — Git Repository & Standalone `index.html`
 - Copied the interactive prototype into `index.html` with built-in light/dark `:root` CSS fallback variables so it runs directly in any browser without host theme tokens.
-- Added `.gitignore` and initialized a local Git repository on branch `main` with the initial commit.
+- Added `.gitignore` and initialized a local Git repository on branch `main` with the initial commit (`e133bfc`).
+
+### Step 7 — Push to GitHub (`tanpura-web-audio`) *(Current)*
+- Created private GitHub repository [`AlokSingh8489/tanpura-web-audio`](https://github.com/AlokSingh8489/tanpura-web-audio).
+- Connected `origin` remote and pushed branch `main`.
 
 ---
 
 ## Next Planned Steps
 - [x] Create a standalone browser-runnable `index.html` inside `digital-tanpura/` with CSS `:root` theme fallbacks (no host token dependency).
+- [x] Connect a GitHub remote and push the repository (`AlokSingh8489/tanpura-web-audio`, private).
 - [ ] Compare/match visual styling directly against a screenshot of the target UI (colors, string orientation, tanpura graphic, button styling).
 - [ ] Refine audio realism based on listening feedback (decay time, *jawari* curve, optional gentle detune slider, optional `Pa`/octave fine-tuning *manka* cents controls).
 - [ ] Optional: Add toggle between synthesized Web Audio mode and real sample playback (`AudioBufferSourceNode`).
-- [ ] Optional: Connect a GitHub remote and push the repository.

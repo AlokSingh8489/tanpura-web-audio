@@ -31,6 +31,7 @@ This workbook tracks every iteration, change, bug fix, verification check, and o
 | CHG-008 | 2026-12-29 | Documentation | Docs | Initialized `README.md`, `WORKBOOK.md`, and `ADR.md` inside `/home/antigravity/digital-tanpura/`. | `README.md`, `WORKBOOK.md`, `ADR.md` | Done |
 | CHG-009 | 2026-12-29 | Prototype | Feature | Copied prototype to standalone `index.html` with light/dark `:root` CSS fallback variables and centered layout for direct browser use. | `index.html` | Done |
 | CHG-010 | 2026-12-29 | Repository | Setup | Initialized local Git repository (`main` branch), added `.gitignore`, and created the initial commit. | `.gitignore`, `.git/` | Done |
+| CHG-011 | 2026-12-29 | Repository | Setup | Created private GitHub repo `AlokSingh8489/tanpura-web-audio`, added `origin` remote, and pushed `main`. | `README.md`, `WORKBOOK.md` | Done |
 
 ---
 
